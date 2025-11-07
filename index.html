@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your SAF Medical Journey</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for mobile-first design */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6; /* Very light subtle background */
+        }
+        .app-container {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem;
+        }
+        /* Ensures the half-width cards maintain a squarish aspect on most mobile screens */
+        .grid-card {
+            height: 10rem; /* Fixed height for uniform, squarish look on mobile */
+        }
+        /* Base style for clickable elements */
+        .clickable {
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .clickable:active {
+            transform: scale(0.98);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none; /* Initially hidden */
+            justify-content: center;
+            align-items: flex-end; /* Mobile friendly: slides up from bottom */
+            z-index: 1000;
+        }
+        .modal-content-container {
+            background: white;
+            border-radius: 1rem 1rem 0 0; /* Rounded top corners */
+            width: 100%;
+            max-width: 400px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+            animation: slideUp 0.3s ease-out forwards;
+        }
+        /* Animation ensures the modal comes up from the bottom of the screen */
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-navy': '#0A3D62', /* Deep professional navy */
+                        'accent-teal': '#4ADEDE', /* Bright, modern teal */
+                        'gold': '#FFD700',
+                        'silver': '#C0C0C0',
+                        'pass': '#4CAF50',
+                        'fail': '#F44336',
+                    }
+                }
+            }
+        }
+
+        // --- Data Definitions for Modals ---
+        const appData = {
+            'Appointments': {
+                title: 'Future Medical Appointments',
+                iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2 text-accent-teal"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5m18 7.5v-7.5m-18 0h18" /></svg>`,
+                details: [
+                    { date: '2024-11-05', time: '09:30 AM', location: 'Sembawang Medical Centre', agenda: 'PES Review follow-up.' },
+                    { date: '2025-01-10', time: '02:00 PM', location: 'Clementi Polyclinic', agenda: 'Annual health screening and dental check-up.' },
+                    { date: '2025-03-20', time: '11:00 AM', location: 'Pulau Tekong Medical Post', agenda: 'Pre-deployment check.' },
+                ]
+            },
+            'Allergies': {
+                title: 'Detailed Allergy List',
+                iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2 text-red-500"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.021 3.375 1.77 3.375h14.46c1.749 0 2.635-1.875 1.769-3.375l-7.206-12.47a1.957 1.957 0 0 0-3.485 0l-7.19 12.47Z" /></svg>`,
+                details: [
+                    { type: 'Drug Allergy', product: 'Penicillin (Amoxicillin)', reviewed: '2023-04-12', color: 'text-red-600' },
+                    { type: 'Environmental', product: 'Dust Mites', reviewed: '2024-03-01', color: 'text-red-600' },
+                ]
+            },
+            'IPPT History': {
+                title: 'IPPT Score History',
+                iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2 text-accent-teal"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 10.5h-4.5m4.5 0v-4.5m0 4.5L15 15" /></svg>`,
+                details: [
+                    { year: '2024', score: 82, award: 'Silver', color: 'silver' },
+                    { year: '2023', score: 70, award: 'Pass', color: 'pass' },
+                    { year: '2022', score: 88, award: 'Gold', color: 'gold' },
+                    { year: '2021', score: 78, award: 'Silver', color: 'silver' },
+                    { year: '2020', score: 65, award: 'Pass', color: 'pass' },
+                ]
+            },
+            'MCS Disposition': {
+                title: 'MCS 2.0 Disposition Details',
+                iconSvg: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2 text-primary-navy"><path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25H16.5m-13.5-3.375c0 .621.504 1.125 1.125 1.125h1.5m2.25-1.125h3.375c.621 0 1.125-.504 1.125-1.125V18a2.25 2.25 0 0 0-2.25-2.25H16.5m-13.5-3.375v-1.5m0-1.5h7.5M8.25 6.75h9m2.25 0h-9m-2.25 0h7.5m-7.5-3v-1.5" /></svg>`,
+                score: 'Fit for NS', // Changed from numerical score
+                meaning: 'The status indicates a comprehensive fitness profile, factoring in permanent and temporary medical conditions. "Fit for NS" denotes full combat eligibility with no current medical restrictions.',
+                excuses: [
+                    // Updated excuses list to reflect a 'Fit for NS' status, removing previous limitations
+                    'No current permanent or temporary restrictions.',
+                    'Full combat eligibility.',
+                ]
+            }
+        };
+
+        // --- Readiness Program State and Logic ---
+
+        let readinessDrills = [
+            { id: 1, name: 'Weighted Step-Ups', description: 'Quads, Glutes (Load Bearing)', completed: false },
+            { id: 2, name: 'Long Slow Distance Run', description: 'Cardiovascular Endurance', completed: false },
+            { id: 3, name: 'Ankle & Knee Mobility', description: 'Injury Prevention (Joints)', completed: false },
+            { id: 4, name: 'Core Anti-Rotation Drills', description: 'Pack stability', completed: false },
+        ];
+
+        let rehabDrills = [
+            { id: 1, name: 'Patella Mobilization', description: 'Restoring joint range (5 min)', completed: false, focus: 'Knee Stabilization' },
+            { id: 2, name: 'VMO Activation Drill', description: 'Targeted Quadricep Strengthening', completed: false, focus: 'Knee Stabilization' },
+            { id: 3, name: 'Single Leg Balance (Eyes Closed)', description: 'Proprioception / Stability', completed: false, focus: 'Knee Stabilization' },
+            { id: 4, name: 'Rotator Cuff Band Work', description: 'Shoulder joint integrity maintenance', completed: false, focus: 'Shoulder Strength' },
+            { id: 5, name: 'Glute Medius Clamshells', description: 'Hip stability and posture', completed: false, focus: 'Knee Stabilization' },
+        ];
+
+        /** Renders the list of readiness drills. */
+        function renderReadinessDrills() {
+            const drillListContainer = document.getElementById('drill-list');
+            if (!drillListContainer) return;
+
+            // --- Render Readiness Drill List ---
+            drillListContainer.innerHTML = readinessDrills.map(drill => `
+                <div class="flex items-center justify-between p-3 rounded-lg border border-gray-200 ${drill.completed ? 'bg-green-50 border-green-300' : 'bg-gray-50'}" data-id="${drill.id}">
+                    <div class="flex flex-col">
+                        <span class="font-semibold ${drill.completed ? 'text-green-700 line-through' : 'text-primary-navy'}">${drill.id}. ${drill.name}</span>
+                        <span class="text-xs text-gray-500">${drill.description}</span>
+                    </div>
+                    ${drill.completed
+                        ? `<span class="text-xs font-bold text-green-600 flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 mr-1">
+                                <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
+                            </svg>
+                            Completed
+                           </span>`
+                        : `<button onclick="markReadinessDrillComplete(${drill.id})" class="px-4 py-2 bg-primary-navy text-white rounded-lg font-bold text-sm transition duration-150 hover:bg-gray-800 active:scale-95">Watch</button>`
+                    }
+                </div>
+            `).join('');
+        }
+
+        /** Marks a readiness drill as completed and updates the view. */
+        function markReadinessDrillComplete(id) {
+            const drill = readinessDrills.find(d => d.id === id);
+            if (drill && !drill.completed) {
+                drill.completed = true;
+                renderReadinessDrills();
+            }
+        }
+
+        /** Renders the list of rehab drills. */
+        function renderRehabDrills() {
+            const drillListContainer = document.getElementById('rehab-drill-list');
+            if (!drillListContainer) return;
+
+            // --- Render Rehab Drill List ---
+            drillListContainer.innerHTML = rehabDrills.map(drill => `
+                <div class="flex items-center justify-between p-3 rounded-lg border border-gray-200 ${drill.completed ? 'bg-green-50 border-green-300' : 'bg-gray-50'}" data-id="${drill.id}">
+                    <div class="flex flex-col">
+                        <span class="font-semibold ${drill.completed ? 'text-green-700 line-through' : 'text-primary-navy'}">${drill.id}. ${drill.name}</span>
+                        <span class="text-xs text-gray-500">${drill.description}</span>
+                    </div>
+                    ${drill.completed
+                        ? `<span class="text-xs font-bold text-green-600 flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5 mr-1">
+                                <path fill-rule="evenodd" d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z" clip-rule="evenodd" />
+                            </svg>
+                            Completed
+                           </span>`
+                        : `<button onclick="markRehabDrillComplete(${drill.id})" class="px-4 py-2 bg-primary-navy text-white rounded-lg font-bold text-sm transition duration-150 hover:bg-gray-800 active:scale-95">Watch</button>` // Changed from red
+                    }
+                </div>
+            `).join('');
+        }
+
+        /** Marks a rehab drill as completed and updates the view. */
+        function markRehabDrillComplete(id) {
+            const drill = rehabDrills.find(d => d.id === id);
+            if (drill && !drill.completed) {
+                drill.completed = true;
+                renderRehabDrills();
+            }
+        }
+
+
+        // --- View Switching Functions ---
+
+        /** Shows the main dashboard view. */
+        function showDashboardView() {
+            document.getElementById('dashboard-view').classList.remove('hidden');
+            document.getElementById('readiness-view').classList.add('hidden');
+            document.getElementById('readiness-program-view').classList.add('hidden');
+            document.getElementById('injury-recovery-view').classList.add('hidden');
+            document.getElementById('personal-development-view').classList.add('hidden'); // NEW: Hide personal development view
+        }
+
+        /** Shows the readiness alert view. */
+        function showReadinessView() {
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('readiness-view').classList.remove('hidden');
+            document.getElementById('readiness-program-view').classList.add('hidden');
+            document.getElementById('injury-recovery-view').classList.add('hidden');
+            document.getElementById('personal-development-view').classList.add('hidden'); // NEW: Hide personal development view
+        }
+
+        /** Shows the specific readiness program view and renders drills. */
+        function showReadinessProgramView() {
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('readiness-view').classList.add('hidden');
+            document.getElementById('readiness-program-view').classList.remove('hidden');
+            document.getElementById('injury-recovery-view').classList.add('hidden');
+            document.getElementById('personal-development-view').classList.add('hidden');
+            // Render the drills immediately upon showing this view
+            renderReadinessDrills();
+        }
+
+        /** Shows the specific injury recovery program view and renders drills. */
+        function showInjuryRecoveryView() {
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('readiness-view').classList.add('hidden');
+            document.getElementById('readiness-program-view').classList.add('hidden');
+            document.getElementById('injury-recovery-view').classList.remove('hidden');
+            document.getElementById('personal-development-view').classList.add('hidden');
+            // Render the rehab drills immediately upon showing this view
+            renderRehabDrills();
+        }
+
+        /** Shows the specific personal development view. */
+        function showPersonalDevelopmentView() {
+            document.getElementById('dashboard-view').classList.add('hidden');
+            document.getElementById('readiness-view').classList.add('hidden');
+            document.getElementById('readiness-program-view').classList.add('hidden');
+            document.getElementById('injury-recovery-view').classList.add('hidden');
+            document.getElementById('personal-development-view').classList.remove('hidden'); // NEW: Show personal development view
+        }
+
+        /**
+         * Opens the modal and populates it with details based on the card tapped.
+         * @param {string} cardName - The key name matching the appData object.
+         */
+        function viewDetails(cardName) {
+            const data = appData[cardName];
+            if (!data) {
+                console.error(`Data not found for card: ${cardName}`);
+                return;
+            }
+
+            const modal = document.getElementById('detail-modal');
+            const modalHeader = document.getElementById('modal-header');
+            const modalBody = document.getElementById('modal-body');
+
+            // 1. Update Header (Icon and Title)
+            modalHeader.innerHTML = data.iconSvg + `<span id="modal-title">${data.title}</span>`;
+
+            // 2. Generate and Inject Body Content
+            let htmlContent = '';
+
+            if (cardName === 'Appointments') {
+                htmlContent = data.details.map(item => `
+                    <div class="p-3 border-b border-gray-100 last:border-b-0">
+                        <p class="text-base font-bold text-primary-navy">${item.date}, ${item.time}</p>
+                        <p class="text-sm text-gray-600">Location: <span class="font-semibold">${item.location}</span></p>
+                        <p class="text-xs text-gray-500">Agenda: ${item.agenda}</p>
+                    </div>
+                `).join('');
+            } else if (cardName === 'Allergies') {
+                 htmlContent = data.details.map(item => `
+                    <div class="p-3 border-b border-gray-100 last:border-b-0">
+                        <p class="text-base font-semibold text-red-600">${item.type}</p>
+                        <p class="text-sm text-gray-700">Allergen: <span class="font-medium text-primary-navy">${item.product}</span></p>
+                        <p class="text-xs text-gray-500">Reviewed: ${item.reviewed}</p>
+                    </div>
+                `).join('');
+            } else if (cardName === 'IPPT History') {
+                // Style mapping for awards
+                const awardStyles = {
+                    'Gold': 'color: #FFD700; border-left: 4px solid #FFD700;',
+                    'Silver': 'color: #C0C0C0; border-left: 4px solid #C0C0C0;',
+                    'Pass': 'color: #4CAF50; border-left: 4px solid #4CAF50;',
+                };
+
+                htmlContent = `
+                    <div class="grid grid-cols-3 font-bold text-sm text-gray-500 border-b pb-2 mb-2">
+                        <span>Year</span>
+                        <span class="text-center">Score</span>
+                        <span class="text-right">Award</span>
+                    </div>
+                ` + data.details.map(item => `
+                    <div class="grid grid-cols-3 py-2 px-1 border-b border-gray-100 text-sm font-medium items-center transition duration-100 hover:bg-gray-50 rounded" style="${awardStyles[item.award]}">
+                        <span class="text-gray-800">${item.year}</span>
+                        <span class="text-center text-primary-navy font-bold">${item.score}</span>
+                        <span class="text-right font-bold">${item.award}</span>
+                    </div>
+                `).join('');
+            } else if (cardName === 'MCS Disposition') {
+                // Determine color for the score/status display
+                const scoreColor = data.score === 'Fit for NS' ? 'text-green-600' : 'text-primary-navy';
+
+                htmlContent = `
+                    <div class="p-3 border-b border-gray-100">
+                        <p class="text-xs font-medium text-gray-500 uppercase">Current Status</p>
+                        <p class="text-2xl font-extrabold ${scoreColor} mb-4">${data.score}</p>
+
+                        <p class="text-sm font-bold text-primary-navy mb-2">What does this status mean?</p>
+                        <p class="text-sm text-gray-700">${data.meaning}</p>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-sm font-bold text-primary-navy mb-2">Current Medical Coverage / Excuses</p>
+                        <ul class="list-disc list-inside space-y-2 text-sm text-gray-700">
+                            ${data.excuses.map(excuse => `<li class="ml-1">${excuse}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            modalBody.innerHTML = htmlContent;
+
+            // 3. Display Modal
+            modal.style.display = 'flex';
+        }
+
+        /** Closes the modal. */
+        function closeModal() {
+            document.getElementById('detail-modal').style.display = 'none';
+        }
+
+        // Close modal if user clicks outside the content area
+        window.onclick = function(event) {
+            const modal = document.getElementById('detail-modal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // Initial setup on window load
+        window.onload = function() {
+            // Render initial dashboards
+            renderReadinessDrills();
+            renderRehabDrills();
+            // Start on the dashboard view
+            showDashboardView();
+        };
+    </script>
+</head>
+<body class="bg-gray-50">
+    <!-- Main App Container - Limited width for mobile feel -->
+    <div class="app-container w-full max-w-md mx-auto shadow-2xl bg-white">
+
+        <!-- ============================================== -->
+        <!-- 1. DASHBOARD VIEW (Initially visible) -->
+        <!-- ============================================== -->
+        <div id="dashboard-view">
+            <!-- App Header -->
+            <header class="w-full py-4 mb-4 rounded-b-xl shadow-md bg-primary-navy">
+                <h1 class="text-2xl font-extrabold text-center text-white tracking-wide">
+                    Your SAF Medical Journey
+                </h1>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="w-full px-2 space-y-4">
+
+                <!-- 1. User Particulars Card (Full Width - Always open) -->
+                <div id="user-particulars-card" class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-accent-teal">
+                    <h2 class="text-xl font-bold mb-4 text-primary-navy flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2 text-accent-teal">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                        </svg>
+                        User Particulars
+                    </h2>
+
+                    <!-- Details vs. Counts Split -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-3 pr-4 border-r border-gray-100">
+                            <div><span class="text-xs font-medium text-gray-500 block uppercase">Rank/Name</span><span class="text-sm font-semibold text-gray-900 block">CPL Tan Wei Lun</span></div>
+                            <div><span class="text-xs font-medium text-gray-500 block uppercase">Nearest Med Centre</span><span class="text-sm font-semibold text-primary-navy block">Khatib Polyclinic</span></div>
+                            <div><span class="text-xs font-medium text-gray-500 block uppercase">Last ICT Attended</span><span class="text-sm font-semibold text-gray-800 block">2024-08-15</span></div>
+                        </div>
+                        <div class="space-y-4 flex flex-col justify-center pl-4">
+                            <div class="text-center bg-primary-navy/5 p-2 rounded-lg border border-accent-teal">
+                                <p class="text-xs font-medium text-gray-500 uppercase">High Key</p>
+                                <p class="text-2xl font-extrabold text-primary-navy">5</p>
+                            </div>
+                            <div class="text-center bg-primary-navy/5 p-2 rounded-lg border border-accent-teal">
+                                <p class="text-xs font-medium text-gray-500 uppercase">Low Key</p>
+                                <p class="text-2xl font-extrabold text-primary-navy">3</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Dashboard Grid (2x2) for Quick Info and Key Actions -->
+                <div class="grid grid-cols-2 gap-3 mb-4">
+
+                    <!-- A. Next Appointment (Half-Width, Squarish) -->
+                    <div
+                        class="grid-card bg-white p-4 rounded-xl shadow-lg border-t-4 border-accent-teal clickable group flex flex-col justify-between"
+                        onclick="viewDetails('Appointments')"
+                    >
+                        <div>
+                            <h3 class="text-sm font-bold text-primary-navy flex items-center mb-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 mr-1 text-accent-teal">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5m18 7.5v-7.5m-18 0h18" />
+                                </svg>
+                                Next Appointment
+                            </h3>
+                            <p class="text-2xl font-extrabold text-primary-navy">05 Nov</p>
+                            <p class="text-xs text-gray-600 mb-1 truncate">Sembawang Med Centre</p>
+                        </div>
+                        <p class="text-xs text-gray-400 font-semibold">Tap for details »</p>
+                    </div>
+
+                    <!-- B. Allergies (Half-Width, Squarish) -->
+                    <div
+                        class="grid-card bg-white p-4 rounded-xl shadow-lg border-t-4 border-red-500 clickable group flex flex-col justify-between"
+                        onclick="viewDetails('Allergies')"
+                    >
+                        <div>
+                            <h3 class="text-sm font-bold text-red-600 flex items-center mb-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 mr-1 text-red-500">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.021 3.375 1.77 3.375h14.46c1.749 0 2.635-1.875 1.769-3.375l-7.206-12.47a1.957 1.957 0 0 0-3.485 0l-7.19 12.47Z" />
+                                </svg>
+                                Allergies
+                            </h3>
+                            <p class="text-3xl font-extrabold text-red-600">2</p>
+                            <p class="text-xs text-gray-600 mb-1">Known Allergies</p>
+                        </div>
+                        <p class="text-xs text-gray-400 font-semibold">Tap for list »</p>
+                    </div>
+
+                    <!-- C. Latest IPPT Score (Half-Width, Squarish) -->
+                    <div
+                        class="grid-card bg-white p-4 rounded-xl shadow-lg border-t-4 border-accent-teal clickable group flex flex-col justify-between"
+                        onclick="viewDetails('IPPT History')"
+                    >
+                        <div>
+                            <h3 class="text-sm font-bold text-primary-navy flex items-center mb-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 mr-1 text-accent-teal">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 10.5h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+                                </svg>
+                                Latest IPPT
+                            </h3>
+                            <p class="text-3xl font-extrabold text-primary-navy">82</p>
+                            <p class="text-xs font-semibold" style="color: #C0C0C0;">Silver Award (2024)</p>
+                        </div>
+                        <p class="text-xs text-gray-400 font-semibold">Tap for history »</p>
+                    </div>
+
+                    <!-- D. MCS 2.0 Disposition (Half-Width, Squarish) -->
+                    <div
+                        class="grid-card bg-white p-4 rounded-xl shadow-lg border-t-4 border-primary-navy clickable group flex flex-col justify-between"
+                        onclick="viewDetails('MCS Disposition')"
+                    >
+                        <div>
+                            <h3 class="text-sm font-bold text-primary-navy flex items-center mb-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 mr-1 text-primary-navy">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25H16.5m-13.5-3.375c0 .621.504 1.125 1.125 1.125h1.5m2.25-1.125h3.375c.621 0 1.125-.504 1.125-1.125V18a2.25 2.25 0 0 0-2.25-2.25H16.5m-13.5-3.375v-1.5m0-1.5h7.5M8.25 6.75h9m2.25 0h-9m-2.25 0h7.5m-7.5-3v-1.5" />
+                                </svg>
+                                MCS Disposition
+                            </h3>
+                            <!-- Updated display for "Fit for NS" status -->
+                            <p class="text-2xl font-extrabold text-green-600 truncate">Fit for NS</p>
+                            <p class="text-xs text-gray-600 mb-1">Current Status</p>
+                        </div>
+                        <p class="text-xs text-gray-400 font-semibold">Tap for coverage »</p>
+                    </div>
+
+                </div>
+
+                <!-- 3. Final Concluding Message Card (Full Width) -->
+                <div class="w-full pb-8">
+                    <div class="w-full p-4 bg-gray-100 rounded-xl shadow-inner text-center border-t border-gray-200">
+                        <p class="text-sm font-semibold text-primary-navy mb-2">Medical Review Complete</p>
+                        <p class="text-xs text-gray-700 mb-4">
+                            Thank you for reviewing your status. Remember to take care of your health and stay safe during ICT.
+                        </p>
+                        <button onclick="showReadinessView()" class="w-full p-3 bg-accent-teal text-primary-navy rounded-lg font-bold transition duration-150 hover:bg-teal-500 active:scale-95 shadow-md">
+                            Go to Readiness Alert
+                        </button>
+                    </div>
+                </div>
+                <!-- End Action Buttons -->
+
+            </main>
+        </div>
+
+
+        <!-- ============================================== -->
+        <!-- 2. READINESS ALERT VIEW (Hidden by default) -->
+        <!-- ============================================== -->
+        <div id="readiness-view" class="hidden w-full h-full">
+
+            <!-- Readiness Header (With Back Button) -->
+            <header class="w-full py-4 mb-4 rounded-b-xl shadow-md bg-primary-navy flex items-center justify-between px-4">
+                <button onclick="showDashboardView()" class="text-white hover:text-accent-teal transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                    </svg>
+                </button>
+                <h1 class="text-xl font-extrabold text-white tracking-wide">
+                    Readiness Alert
+                </h1>
+                <div class="w-6"></div> <!-- Spacer for alignment -->
+            </header>
+
+            <!-- Readiness Content Area -->
+            <main class="w-full px-2 space-y-4">
+
+                <!-- A. Our Recommendation Card -->
+                <div class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-pass">
+                    <h2 class="text-xl font-bold mb-3 text-primary-navy flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2 text-pass">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                        </svg>
+                        Our Recommendation
+                    </h2>
+                    <p class="text-sm text-gray-700 mb-4">
+                        Based on your **Fit for NS** status and recent IPPT performance (Silver), you are currently ready for High Key operations.
+                    </p>
+                    <div class="p-3 bg-pass/10 border-l-4 border-pass rounded-lg">
+                        <p class="text-xs font-semibold text-pass">Action: Maintain fitness levels and focus on muscle recovery.</p>
+                    </div>
+                </div>
+
+                <!-- B. Curated Programs Card -->
+                <div class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-accent-teal mb-8">
+                    <h2 class="text-xl font-bold mb-4 text-primary-navy flex items-center">
+                        Here's what we've curated for you...
+                    </h2>
+
+                    <div class="space-y-3">
+                        <!-- Program 1: Readiness Program (Clickable) -->
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200">
+                            <div class="flex flex-col">
+                                <span class="font-semibold text-primary-navy">Readiness Program</span>
+                            </div>
+                            <button onclick="showReadinessProgramView()" class="px-4 py-2 bg-accent-teal text-primary-navy rounded-lg font-bold text-sm transition duration-150 hover:bg-teal-500 active:scale-95">Go</button>
+                        </div>
+
+                        <!-- Program 2: Injury Recovery (Clickable) -->
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200">
+                            <div class="flex flex-col">
+                                <span class="font-semibold text-primary-navy">Injury Recovery</span>
+                            </div>
+                            <button onclick="showInjuryRecoveryView()" class="px-4 py-2 bg-accent-teal text-primary-navy rounded-lg font-bold text-sm transition duration-150 hover:bg-teal-500 active:scale-95">Go</button>
+                        </div>
+
+                        <!-- Program 3: Personal Development (Clickable) -->
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200">
+                            <div class="flex flex-col">
+                                <span class="font-semibold text-primary-navy">Personal Development</span>
+                            </div>
+                            <!-- Updated to call the new view function -->
+                            <button onclick="showPersonalDevelopmentView()" class="px-4 py-2 bg-accent-teal text-primary-navy rounded-lg font-bold text-sm transition duration-150 hover:bg-teal-500 active:scale-95">Go</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 3. READINESS PROGRAM VIEW (Hidden by default) -->
+        <!-- ============================================== -->
+        <div id="readiness-program-view" class="hidden w-full h-full">
+
+            <!-- Program Header (With Back Button) -->
+            <header class="w-full py-4 mb-4 rounded-b-xl shadow-md bg-primary-navy flex items-center justify-between px-4">
+                <button onclick="showReadinessView()" class="text-white hover:text-accent-teal transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                    </svg>
+                </button>
+                <h1 class="text-xl font-extrabold text-white tracking-wide">
+                    Readiness Program
+                </h1>
+                <div class="w-6"></div> <!-- Spacer for alignment -->
+            </header>
+
+            <!-- Program Content Area -->
+            <main class="w-full px-2 space-y-4 pb-8">
+
+                <!-- A. ICT Focus Card (Progress removed) -->
+                <div class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-accent-teal">
+                    <h2 class="text-xl font-bold mb-3 text-primary-navy">
+                        ICT Focus Alert
+                    </h2>
+                    <p class="text-sm text-gray-700 mb-4">
+                        Your upcoming ICT (Nov 2025) is flagged for a **Long Route March (24km)**.
+                    </p>
+
+                    <div class="p-3 bg-red-100 border-l-4 border-red-500 rounded-lg">
+                        <p class="text-xs font-semibold text-red-700">Priority: Lower body muscular endurance and joint stability.</p>
+                    </div>
+                </div>
+
+                <!-- B. Curated Video List -->
+                <div class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-primary-navy">
+                    <h2 class="text-xl font-bold mb-4 text-primary-navy">
+                        Your Curated Readiness Videos
+                    </h2>
+
+                    <!-- Drill List Inject Point -->
+                    <div id="drill-list" class="space-y-4">
+                        <!-- Content rendered by renderReadinessDrills() -->
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 4. INJURY RECOVERY VIEW (New Screen - Hidden by default) -->
+        <!-- ============================================== -->
+        <div id="injury-recovery-view" class="hidden w-full h-full">
+
+            <!-- Program Header (With Back Button) -->
+            <header class="w-full py-4 mb-4 rounded-b-xl shadow-md bg-primary-navy flex items-center justify-between px-4">
+                <button onclick="showReadinessView()" class="text-white hover:text-accent-teal transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                    </svg>
+                </button>
+                <h1 class="text-xl font-extrabold text-white tracking-wide">
+                    Injury Recovery
+                </h1>
+                <div class="w-6"></div> <!-- Spacer for alignment -->
+            </header>
+
+            <!-- Program Content Area -->
+            <main class="w-full px-2 space-y-4 pb-8">
+
+                <!-- A. Rehab Focus Card (Red removed, icon removed) -->
+                <div class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-accent-teal">
+                    <h2 class="text-xl font-bold mb-3 text-primary-navy">
+                        Past Injury Alert
+                    </h2>
+                    <p class="text-sm text-gray-700 mb-4">
+                        Based on your past medical history (e.g., Grade I Knee Ligament Sprain in 2023), we recommend exercises to reinforce joint stability and prevent recurrence.
+                    </p>
+
+                    <div class="p-3 bg-accent-teal/10 border-l-4 border-accent-teal rounded-lg">
+                        <p class="text-xs font-semibold text-primary-navy">Focus Area: Knee Stabilization & Shoulder Integrity.</p>
+                    </div>
+                </div>
+
+                <!-- B. Curated Video List -->
+                <div class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-primary-navy">
+                    <h2 class="text-xl font-bold mb-4 text-primary-navy">
+                        Targeted Rehab Videos
+                    </h2>
+
+                    <!-- Drill List Inject Point -->
+                    <div id="rehab-drill-list" class="space-y-4">
+                        <!-- Content rendered by renderRehabDrills() -->
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- ============================================== -->
+        <!-- 5. PERSONAL DEVELOPMENT VIEW (New Screen - Hidden by default) -->
+        <!-- ============================================== -->
+        <div id="personal-development-view" class="hidden w-full h-full">
+
+            <!-- Program Header (With Back Button) -->
+            <header class="w-full py-4 mb-4 rounded-b-xl shadow-md bg-primary-navy flex items-center justify-between px-4">
+                <button onclick="showReadinessView()" class="text-white hover:text-accent-teal transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                    </svg>
+                </button>
+                <h1 class="text-xl font-extrabold text-white tracking-wide">
+                    Personal Development
+                </h1>
+                <div class="w-6"></div> <!-- Spacer for alignment -->
+            </header>
+
+            <!-- Program Content Area -->
+            <main class="w-full px-2 space-y-4 pb-8">
+
+                <!-- 5.A. Steps Challenge Card -->
+                <div class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-pass">
+                    <h2 class="text-xl font-bold mb-3 text-primary-navy flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2 text-pass">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25m0 0l-3 2.25M12 12.75l3 2.25M12 12.75V11.25m0 0a1.5 1.5 0 0 0-3 0m3 0a1.5 1.5 0 0 1 3 0M10.5 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Z" />
+                        </svg>
+                        Steps Challenge: NSFIT 10K
+                    </h2>
+                    <div class="flex justify-between items-end mb-2">
+                        <p class="text-xs font-medium text-gray-500 uppercase">Current Progress (Goal: 50,000 steps)</p>
+                        <p class="text-sm font-bold text-primary-navy">14,000 Steps</p>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5 mb-4">
+                        <div class="bg-pass h-2.5 rounded-full" style="width: 28%"></div>
+                    </div>
+                    <p class="text-sm text-gray-700 mb-4">
+                        You've hit 14,000 steps this week! Aim for the 50,000 steps target to unlock bonus points this month.
+                    </p>
+                    <button class="w-full p-2 bg-primary-navy text-white rounded-lg font-bold text-sm transition duration-150 hover:bg-gray-800 active:scale-95">View Leaderboard</button>
+                </div>
+
+                <!-- 5.B. Mental Wellness Card -->
+                <div class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-accent-teal">
+                    <h2 class="text-xl font-bold mb-3 text-primary-navy flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2 text-accent-teal">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3.004.513.065.2.14.397.217.592a8.74 8.74 0 0 0 4.05 15.358m1.3-5.26a1.5 1.5 0 0 0-3 0m3 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0 3 0m-3 0a1.5 1.5 0 0 1 3 0m2.25 5.562a9 9 0 0 0 1.34-2.091 3.25 3.25 0 0 1 0-3.375 5.572 5.572 0 0 1 1.05-1.574m-2.25-1.55c.111.455.234.908.37 1.353m-2.5 1.39a.75.75 0 0 1-1.06 0L9.44 14.84M17.25 10.5a.75.75 0 0 1-.53 1.28l-2.03 2.03a.75.75 0 0 1-1.06 0l-2.03-2.03a.75.75 0 0 1-.53-1.28m7.5 0a9 9 0 0 0-1.29-1.34m0 0a.75.75 0 0 0-1.06-1.06l-2.03 2.03a.75.75 0 0 0-.53 1.28m-7.5 0a.75.75 0 0 1 .53-1.28l2.03-2.03a.75.75 0 0 1 1.06 0l2.03 2.03a.75.75 0 0 1 .53 1.28m0 0a9 9 0 0 0 1.29 1.34" />
+                        </svg>
+                        Mental Wellness
+                    </h2>
+                    <p class="text-sm text-gray-700 mb-4">
+                        It's okay to take a break. Access resources for stress management, sleep optimization, and confidential peer support.
+                    </p>
+                    <button class="w-full p-2 bg-accent-teal text-primary-navy rounded-lg font-bold text-sm transition duration-150 hover:bg-teal-500 active:scale-95">Access Mindfulness & Support</button>
+                </div>
+
+                <!-- 5.C. Weight Management Card -->
+                <div class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-primary-navy">
+                    <h2 class="text-xl font-bold mb-3 text-primary-navy flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 mr-2 text-primary-navy">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9m12 0L9 3.75M20.25 4.5h-4.5M20.25 4.5v4.5M12 18h.75M12 11.25v6.75m0 0-3 2.25M12 18l3 2.25M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15m12 0v-4.5m0 4.5h-4.5m4.5 0L15 20.25" />
+                        </svg>
+                        Weight Management Tools
+                    </h2>
+                    <p class="text-sm text-gray-700 mb-4">
+                        Your last recorded **BMI is 26.5** (Overweight). Start a guided nutrition plan to reach your optimal performance weight.
+                    </p>
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="text-center">
+                            <p class="text-2xl font-extrabold text-red-500">26.5</p>
+                            <p class="text-xs text-gray-500">Current BMI</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-2xl font-extrabold text-primary-navy">22.0</p>
+                            <p class="text-xs text-gray-500">Target BMI</p>
+                        </div>
+                    </div>
+                    <button class="w-full p-2 bg-primary-navy text-white rounded-lg font-bold text-sm transition duration-150 hover:bg-gray-800 active:scale-95">View Meal Plans</button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- The Modal Detail View (Hidden by default) -->
+    <div id="detail-modal" class="modal-overlay">
+        <div class="modal-content-container shadow-2xl">
+            <header class="flex justify-between items-center pb-3 mb-3 border-b border-gray-100">
+                <h3 id="modal-header" class="text-xl font-bold text-primary-navy flex items-center">
+                    <!-- Icon and Title injected here by JavaScript -->
+                </h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-700 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-6 h-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </header>
+            <!-- Content will be injected here by JavaScript -->
+            <div id="modal-body" class="space-y-3">
+                <!-- Dynamic content goes here -->
+            </div>
+            <footer class="pt-4 mt-4 border-t border-gray-100 text-center text-xs text-gray-400">
+                Data provided by SAF Medical System (Prototype)
+            </footer>
+        </div>
+    </div>
+</body>
+</html>
